@@ -2,9 +2,9 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 // Públicas
 Route::get('/', [EventController::class, 'index'])->name('home');
@@ -23,5 +23,9 @@ Route::middleware('guest')->group(function () {
 // Solo usuarios autenticados
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
-    Route::get('/dashboard', fn () => Inertia::render('Dashboard'))->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::resource('events', EventController::class)
+        ->only(['create', 'store', 'edit', 'update', 'destroy'])
+        ->whereNumber('event');
 });

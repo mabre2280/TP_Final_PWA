@@ -2,14 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\EventRequest;
 use App\Models\Category;
 use App\Models\Event;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class EventController extends Controller
 {
+    // ---------- Público ----------
+
     public function index(Request $request): Response
     {
         $search   = trim((string) $request->query('search', ''));
@@ -39,5 +44,68 @@ class EventController extends Controller
         return Inertia::render('Events/Show', [
             'event' => $event,
         ]);
+    }
+
+    // ---------- Privado (middleware auth) ----------
+
+    public function create(): Response
+    {
+        return Inertia::render('Events/Create', [
+            'categories' => Category::orderBy('name')->get(['id', 'name']),
+        ]);
+    }
+
+    public function store(EventRequest $request): RedirectResponse
+    {
+        $data = $request->validated();
+        $data['image'] = Storage::disk('public')->putFile('events', $request->file('image'));
+
+        $request->user()->events()->create($data);
+
+        return redirect('/dashboard')->with('success', 'Evento creado correctamente.');
+    }
+
+    public function edit(Request $request, Event $event): Response
+    {
+        $this->verificarPropietario($request, $event);
+
+        return Inertia::render('Events/Edit', [
+            'event'      => $event,
+            'categories' => Category::orderBy('name')->get(['id', 'name']),
+        ]);
+    }
+
+    public function update(EventRequest $request, Event $event): RedirectResponse
+    {
+        $this->verificarPropietario($request, $event);
+
+        $data = $request->validated();
+
+        if ($request->hasFile('image')) {
+            $event->deleteStoredImage();
+            $data['image'] = Storage::disk('public')->putFile('events', $request->file('image'));
+        } else {
+            unset($data['image']); // conserva la imagen actual
+        }
+
+        $event->update($data);
+
+        return redirect('/dashboard')->with('success', 'Evento actualizado correctamente.');
+    }
+
+    public function destroy(Request $request, Event $event): RedirectResponse
+    {
+        $this->verificarPropietario($request, $event);
+
+        $event->deleteStoredImage();
+        $event->delete();
+
+        return redirect('/dashboard')->with('success', 'Evento eliminado correctamente.');
+    }
+
+    // Provisorio: en la Consigna 5 se reemplaza por una Policy (EventPolicy)
+    private function verificarPropietario(Request $request, Event $event): void
+    {
+        abort_unless($event->user_id === $request->user()->id, 403);
     }
 }

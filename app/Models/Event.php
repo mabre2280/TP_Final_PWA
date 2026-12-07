@@ -32,9 +32,9 @@ class Event extends Model
         ];
     }
 
-    // Sirve para las imágenes del seeder (/images/...), links externos
-    // y las que se suban en la Consigna 4 (guardadas en storage/public)
-    protected function imageUrl(): Attribute
+    
+    // imagenes (guardadas en storage/public)
+        protected function imageUrl(): Attribute
     {
         return Attribute::get(function () {
             if (! $this->image) {
@@ -43,8 +43,16 @@ class Event extends Model
 
             return Str::startsWith($this->image, ['http://', 'https://', '/'])
                 ? $this->image
-                : Storage::disk('public')->url($this->image);
+                : '/storage/' . $this->image;
         });
+    }
+
+    // Borra el archivo solo si fue subido por la app (las del seeder viven en /public/images)
+    public function deleteStoredImage(): void
+    {
+        if ($this->image && ! Str::startsWith($this->image, ['http://', 'https://', '/'])) {
+            Storage::disk('public')->delete($this->image);
+        }
     }
 
     public function user(): BelongsTo
