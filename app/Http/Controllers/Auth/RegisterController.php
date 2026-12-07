@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Models\Role;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -31,6 +32,9 @@ class RegisterController extends Controller
             'email'    => $data['email'],
             'password' => Hash::make($data['password']),
         ]);
+
+                // Todo usuario registrado es Organizador por defecto
+        $user->roles()->attach(Role::where('name', 'organizador')->firstOrFail());
 
         Auth::login($user);
         $request->session()->regenerate();

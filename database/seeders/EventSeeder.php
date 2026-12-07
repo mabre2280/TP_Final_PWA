@@ -11,7 +11,7 @@ class EventSeeder extends Seeder
 {
     public function run(): void
     {
-        $user = User::firstOrFail();
+        $organizadores = User::whereHas('roles', fn ($q) => $q->where('name', 'organizador'))->get();
         $categorias = Category::pluck('id', 'slug');
 
         $events = [
@@ -107,9 +107,9 @@ class EventSeeder extends Seeder
             ],
         ];
 
-        foreach ($events as $event) {
+        foreach ($events as $i => $event) {
             Event::create([
-                'user_id'     => $user->id,
+                'user_id'     => $organizadores[$i % $organizadores->count()]->id,
                 'category_id' => $categorias[$event['category']],
                 'title'       => $event['title'],
                 'description' => $event['description'],

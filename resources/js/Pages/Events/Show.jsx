@@ -1,9 +1,9 @@
-import { Head, Link } from "@inertiajs/react";
+import { Head, Link, router } from "@inertiajs/react";
 import Header from "../../Components/Header";
 import Footer from "../../Components/Footer";
 import { formatoFecha, formatoPrecio } from "../../utils/formatos";
 
-export default function Show({ event }) {
+export default function Show({ event, can }) {
     const esGratis = Number(event.price) === 0;
 
     return (
@@ -76,6 +76,30 @@ export default function Show({ event }) {
                                     </dd>
                                 </div>
                             </dl>
+                                {(can.update || can.delete) && (
+                                <div className="mt-6 flex gap-3 border-t border-slate-700 pt-6">
+                                    {can.update && (
+                                        <Link
+                                            href={`/events/${event.id}/edit`}
+                                            className="rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-4 py-2 text-sm font-semibold text-cyan-300 hover:bg-cyan-500 hover:text-white"
+                                        >
+                                            Editar evento
+                                        </Link>
+                                    )}
+                                    {can.delete && (
+                                        <button
+                                            onClick={() => {
+                                                if (window.confirm(`¿Eliminar "${event.title}"?`)) {
+                                                    router.delete(`/events/${event.id}`);
+                                                }
+                                            }}
+                                            className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm font-semibold text-red-300 hover:bg-red-500 hover:text-white"
+                                        >
+                                            Eliminar
+                                        </button>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     </article>
                 </div>

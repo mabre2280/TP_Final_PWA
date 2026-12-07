@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Event;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -37,24 +38,32 @@ class EventController extends Controller
         ]);
     }
 
-    public function show(Event $event): Response
+    public function show(Request $request, Event $event): Response
     {
         $event->load(['category:id,name,slug,icon', 'user:id,name']);
+        $user = $request->user(); // null si es un visitante
 
         return Inertia::render('Events/Show', [
             'event' => $event,
+            'can'   => [
+                'update' => $user?->can('update', $event) ?? false,
+                'delete' => $user?->can('delete', $event) ?? false,
+            ],
         ]);
     }
 
-    // ---------- Privado (middleware auth) ----------
+    // ---------- Privado (middleware auth + Policy) ----------
 
     public function create(): Response
     {
+        Gate::authorize('create', Event::class);
+
         return Inertia::render('Events/Create', [
             'categories' => Category::orderBy('name')->get(['id', 'name']),
         ]);
     }
 
+    // La autorización de store() y update() ocurre en EventRequest::authorize()
     public function store(EventRequest $request): RedirectResponse
     {
         $data = $request->validated();
@@ -65,9 +74,9 @@ class EventController extends Controller
         return redirect('/dashboard')->with('success', 'Evento creado correctamente.');
     }
 
-    public function edit(Request $request, Event $event): Response
+    public function edit(Event $event): Response
     {
-        $this->verificarPropietario($request, $event);
+        Gate::authorize('update', $event);
 
         return Inertia::render('Events/Edit', [
             'event'      => $event,
@@ -77,8 +86,6 @@ class EventController extends Controller
 
     public function update(EventRequest $request, Event $event): RedirectResponse
     {
-        $this->verificarPropietario($request, $event);
-
         $data = $request->validated();
 
         if ($request->hasFile('image')) {
@@ -93,19 +100,13 @@ class EventController extends Controller
         return redirect('/dashboard')->with('success', 'Evento actualizado correctamente.');
     }
 
-    public function destroy(Request $request, Event $event): RedirectResponse
+    public function destroy(Event $event): RedirectResponse
     {
-        $this->verificarPropietario($request, $event);
+        Gate::authorize('delete', $event);
 
         $event->deleteStoredImage();
         $event->delete();
 
         return redirect('/dashboard')->with('success', 'Evento eliminado correctamente.');
-    }
-
-    // Provisorio: en la Consigna 5 se reemplaza por una Policy (EventPolicy)
-    private function verificarPropietario(Request $request, Event $event): void
-    {
-        abort_unless($event->user_id === $request->user()->id, 403);
     }
 }

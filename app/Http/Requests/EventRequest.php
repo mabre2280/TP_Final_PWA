@@ -2,15 +2,18 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Event;
 use Illuminate\Foundation\Http\FormRequest;
 
 class EventRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // El acceso está protegido por el middleware auth;
-        // la propiedad del evento se controla en el controlador
-        return true;
+        $event = $this->route('event'); // null al crear, el evento al editar
+
+        return $event
+            ? $this->user()->can('update', $event)
+            : $this->user()->can('create', Event::class);
     }
 
     public function rules(): array
