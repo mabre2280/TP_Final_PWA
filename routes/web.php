@@ -2,12 +2,17 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\EventController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::get('/', fn () => Inertia::render('Home'))->name('home');
+// Públicas
+Route::get('/', [EventController::class, 'index'])->name('home');
+Route::get('/events/{event}', [EventController::class, 'show'])
+    ->whereNumber('event')
+    ->name('events.show');
 
-// Solo visitantes: si ya estás logueado, te redirige
+// Solo visitantes
 Route::middleware('guest')->group(function () {
     Route::get('/register', [RegisterController::class, 'create'])->name('register');
     Route::post('/register', [RegisterController::class, 'store']);
